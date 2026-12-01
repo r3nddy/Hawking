@@ -13,32 +13,18 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-RETRY", "pg_isready", "-U", "postgres"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
-      timeout: 5s
-      retries: 5
-
-  lavalink:
-    build:
-      context: ./lavalink
-      dockerfile: Dockerfile
-    container_name: hawking-lavalink
-    ports:
-      - "2333:2333"
-    environment:
-      LAVALINK_PASSWORD: youshallnotpass
-      PORT: 2333
-    healthcheck:
-      test: ["CMD-RETRY", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:2333/version"]
-      interval: 10s
       timeout: 5s
       retries: 5
 
   bot:
     build:
-      context: .
+      context: ./backend
       dockerfile: Dockerfile
     container_name: hawking-bot
+    volumes:
+      - ./.env:/app/.env:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -46,13 +32,6 @@ services:
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/hawking?sslmode=disable
       DISCORD_TOKEN: ${DISCORD_TOKEN}
       GUILD_ID: ${GUILD_ID}
-      OWNER_ID: ${OWNER_ID}
-      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID}
-      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET}
-      LAVALINK_HOST: lavalink
-      LAVALINK_PORT: "2333"
-      LAVALINK_PASSWORD: youshallnotpass
-      LAVALINK_SECURE: "false"
       TZ: Asia/Jakarta
     restart: on-failure
 

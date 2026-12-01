@@ -19,9 +19,6 @@ Makefile
 *_test.go
 go.mod~
 
-# Lavalink (deploy terpisah)
-lavalink/
-
 # Build cache
 bin/
 dist/

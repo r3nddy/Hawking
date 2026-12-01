@@ -35,31 +35,11 @@ Thumbs.db
 .claude
 claude.md
 
-# Lavalink local runtime files
-lavalink/Lavalink.jar
-lavalink/application.yml
-lavalink/plugins/
-lavalink/*.log
-lavalink/*.db
-
 # Bot compiled binaries (specific to this project)
 bot.exe
 hawking-bot.exe
-/cmd/bot/bot
-/cmd/bot/bot.exe
-
-# Tools compiled binaries
-tools/*/main
-tools/*/main.exe
-tools/*/*.exe
-tools/*/test
-tools/*/test.exe
-
-# PowerShell scripts output
-*.ps1.log
-
-# Development helper scripts (local only)
-clear-env.ps1
+/backend/cmd/bot/bot
+/backend/cmd/bot/bot.exe
 
 # Database files (if using local SQLite for testing)
 *.db
