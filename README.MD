@@ -1,25 +1,47 @@
 # Hawking Discord Bot
 
-Hawking is a modern, lightweight Discord bot crafted in Go. Originally built to dynamically fetch and display university class schedules, it has now been enhanced with Spotify
+Discord bot in Go. Fresh start — currently a skeleton: Discord client, slash-command router, config, and Postgres connection.
 
-## Key Features
+## Struktur
 
-- **Dynamic Schedule Retrieval**: Query university class timetables instantly using the public `/jadwal` command.
-- **Spotify Cataloging & Archiving**: Extract track metadata (titles, artists) directly from Spotify URLs using the Spotify Web API and persist them into your personal database.
-- **Granular Authorization Engine**: A secure permission layer restricting administrative and music management commands to the bot owner and whitelisted members.
+```
+Hawking/
+├── backend/          # Bot Discord (Go)
+│   ├── cmd/bot/      # entrypoint
+│   ├── internal/
+│   │   ├── app/      # wiring + graceful shutdown
+│   │   ├── config/   # env loading
+│   │   └── discord/  # client + router
+│   ├── Dockerfile
+│   └── go.mod
+└── docker-compose.yml
+```
 
----
+## Menjalankan
 
-## Command Registry
+Backend harus dijalankan dari folder `backend/` (module root Go ada di sana):
 
-| Command          | Scope                   | Description                                                        |
-| :--------------- | :---------------------- | :----------------------------------------------------------------- |
-| `/jadwal`        | **Public**              | Retrieves and renders the university class schedule.               |
-| `/save [url]`    | **Owner & Whitelisted** | Parses a Spotify track URL, fetches its metadata, and archives it. |
-| `/mysongs`       | **Owner & Whitelisted** | Lists, plays, cycles, and deletes saved tracks.                    |
-| `/grant [user]`  | **Owner Only**          | Grants an individual permissions to use the music commands.        |
-| `/revoke [user]` | **Owner Only**          | Rescinds a user's permission to interact with the music commands.  |
+```bash
+cd backend
+go run ./cmd/bot
+```
 
----
+Docker:
 
-`/mysongs` supports `mode:list page:<number>`, `mode:play`, `mode:stopcycle`, and `mode:delete id:<saved_track_id>`. List mode is paginated and includes navigation buttons.
+```bash
+docker compose up -d --build
+```
+
+## Konfigurasi
+
+Salin `.env.example` ke `.env` dan isi:
+
+| Variabel | Wajib | Keterangan |
+|---|---|---|
+| `DISCORD_TOKEN` | ya | Token bot Discord |
+| `DATABASE_URL` / `SUPABASE_DB_URL` | ya | Koneksi Postgres |
+| `GUILD_ID` | tidak | Kosong = slash command didaftarkan global |
+
+## Menambah command
+
+Daftarkan di handler dengan `router.Register(cmd, handler)` lalu panggil handler tersebut dari `app.Run()`. Router memakai `ApplicationCommandBulkOverwrite` sehingga daftar command di Discord selalu sama dengan kode.
