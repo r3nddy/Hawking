@@ -46,6 +46,11 @@ hawking-bot.exe
 *.sqlite
 *.sqlite3
 
+# Lavalink runtime files
+lavalink/Lavalink.jar
+lavalink/application.yml
+lavalink/plugins/
+
 # Log files
 *.log
 logs/

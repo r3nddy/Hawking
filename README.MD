@@ -1,6 +1,15 @@
 # Hawking
 
-Discord bot dalam Go. Repo ini baru di-reset jadi kerangka kosong: koneksi Discord, router slash command, loader config, dan koneksi Postgres. Belum ada fitur.
+Discord bot dalam Go dengan pemutar musik (Spotify/YouTube/SoundCloud lewat Lavalink).
+
+## Fitur musik
+
+- `/play query` — putar lagu dari tautan Spotify (track, album, playlist), YouTube, SoundCloud, atau kata kunci.
+- `/pause`, `/resume`, `/skip`, `/stop`, `/queue`, `/nowplaying`, `/join`, `/leave`.
+- Metadata Spotify diambil dari halaman embed publik Spotify, lalu audionya dicari di YouTube (fallback SoundCloud). Spotify tidak menyediakan audio yang bisa diputar langsung oleh bot, dan Web API resmi sejak Februari 2026 membatasi isi playlist hanya untuk pemiliknya.
+- Tanpa kredensial Spotify. `SPOTIFY_CLIENT_ID`/`SPOTIFY_CLIENT_SECRET` tidak dipakai.
+- Maksimal 100 lagu per tautan/album/playlist.
+- Butuh Lavalink v4.2.0+ (disarankan 4.2.2 dengan plugin YouTube) untuk dukungan voice DAVE/E2EE.
 
 ## Struktur
 
@@ -11,28 +20,35 @@ Hawking/
 │   ├── internal/
 │   │   ├── app/          # wiring + graceful shutdown
 │   │   ├── config/       # baca env
-│   │   └── discord/      # client + router
+│   │   ├── discord/      # client + router + event voice
+│   │   └── music/        # Spotify resolver + service + slash command
 │   ├── Dockerfile
 │   └── railway.toml
-└── docker-compose.yml    # postgres + bot
+├── lavalink/             # Dockerfile + konfigurasi Lavalink
+└── docker-compose.yml    # lavalink + bot
 ```
 
 ## Menjalankan
 
-Module Go ada di `backend/`, jadi semua perintah dijalankan dari sana.
+Module Go ada di `backend/`, jadi perintah Go dijalankan dari sana.
+
+Lokal (Lavalink lewat Docker, bot di host):
 
 ```bash
+docker compose up -d lavalink
 cd backend
 go run ./cmd/bot
 ```
 
-Lewat Docker:
+Pastikan `.env` berisi `LAVALINK_HOST=localhost` dan `LAVALINK_PORT=2333`.
+
+Semua lewat Docker:
 
 ```bash
 docker compose up -d --build
 ```
 
-`docker compose` membaca `.env` untuk `DISCORD_TOKEN` dan `GUILD_ID`, dan memakai Postgres di dalam compose.
+Compose mengatur `LAVALINK_HOST=lavalink` untuk bot. Jangan isi `LAVALINK_HOST=localhost` di service bot saat memakai compose.
 
 ## Konfigurasi
 
@@ -41,20 +57,19 @@ Salin `.env.example` ke `.env`.
 | Variabel | Wajib | Keterangan |
 |---|---|---|
 | `DISCORD_TOKEN` | ya | Token bot. Bot berhenti kalau kosong. |
-| `DATABASE_URL` | ya | Koneksi Postgres. Fallback ke `SUPABASE_DB_URL`. Bot berhenti kalau keduanya kosong. |
 | `GUILD_ID` | tidak | Isi untuk mendaftarkan command ke satu server (langsung aktif). Kosong = command global, propagasi bisa sampai 1 jam. |
-
-Database hanya dibuka dan di-ping saat start. Belum ada migrasi atau tabel.
+| `LAVALINK_HOST` | tidak | Host node Lavalink tanpa `http://`. Kosong = fitur musik dinonaktifkan. |
+| `LAVALINK_PORT` | tidak | Default `2333`. |
+| `LAVALINK_PASSWORD` | tidak | Default `youshallnotpass`, harus sama dengan password Lavalink. |
+| `LAVALINK_SECURE` | tidak | `true` untuk HTTPS/WSS, default `false`. |
 
 ## Menambah command
 
 Router memakai `ApplicationCommandBulkOverwrite`, jadi daftar command di Discord selalu sama persis dengan yang didaftarkan di kode. Command yang dihapus dari kode ikut hilang dari Discord.
 
-Contoh, taruh di `internal/app/app.go` sebelum `client.Connect()`:
+Contoh, taruh sebelum `client.Connect()`:
 
 ```go
-router := discord.NewRouter(cfg.GuildID)
-
 router.Register(&discordgo.ApplicationCommand{
 	Name:        "hello",
 	Description: "Balas dengan sapaan",
@@ -64,8 +79,6 @@ router.Register(&discordgo.ApplicationCommand{
 		Data: &discordgo.InteractionResponseData{Content: "Halo!"},
 	})
 })
-
-client, err := discord.NewClient(cfg.DiscordToken, router)
 ```
 
-Handler untuk pesan teks (`ping` → `pong!`) ada di `internal/discord/client.go`.
+Handler pesan teks (`ping` → `pong!`) ada di `internal/discord/client.go`.

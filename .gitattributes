@@ -1,0 +1,2 @@
+lavalink/entrypoint.sh text eol=lf
+lavalink/application.yml.template text eol=lf

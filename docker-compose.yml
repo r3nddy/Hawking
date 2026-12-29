@@ -1,22 +1,17 @@
 version: '3.8'
 
 services:
-  postgres:
-    image: postgres:15-alpine
-    container_name: hawking-postgres
+  lavalink:
+    build:
+      context: ./lavalink
+      dockerfile: Dockerfile
+    container_name: hawking-lavalink
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: hawking
+      LAVALINK_PASSWORD: ${LAVALINK_PASSWORD:-youshallnotpass}
+      PORT: ${LAVALINK_PORT:-2333}
     ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+      - "${LAVALINK_PORT:-2333}:${LAVALINK_PORT:-2333}"
+    restart: unless-stopped
 
   bot:
     build:
@@ -26,14 +21,14 @@ services:
     volumes:
       - ./.env:/app/.env:ro
     depends_on:
-      postgres:
-        condition: service_healthy
+      lavalink:
+        condition: service_started
     environment:
-      DATABASE_URL: postgres://postgres:postgres@postgres:5432/hawking?sslmode=disable
       DISCORD_TOKEN: ${DISCORD_TOKEN}
       GUILD_ID: ${GUILD_ID}
+      LAVALINK_HOST: lavalink
+      LAVALINK_PORT: ${LAVALINK_PORT:-2333}
+      LAVALINK_PASSWORD: ${LAVALINK_PASSWORD:-youshallnotpass}
+      LAVALINK_SECURE: "false"
       TZ: Asia/Jakarta
     restart: on-failure
-
-volumes:
-  postgres_data:
